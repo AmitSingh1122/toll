@@ -1,0 +1,6 @@
+{
+  "name": "Toll Calculator",
+  "description": "Highway toll, distance, toll plaza count, and FASTag trip cost calculator for road journeys",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "ServiceCenter": {
+      "title": "ServiceCenter",
+      "description": "Registered highway mechanic workshop, authorized service center, towing crane, or roadside assistance point.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID"
+        },
+        "shopName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Name of the mechanic workshop or authorized service center"
+        },
+        "contactPerson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Primary mechanic or workshop manager name"
+        },
+        "helplineNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^[0-9+\\-\\s]{10,16}$",
+          "description": "Public business helpline phone number for roadside breakdown assistance"
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16,
+          "description": "Optional WhatsApp contact number for live location sharing"
+        },
+        "centerType": {
+          "type": "string",
+          "enum": ["mechanic", "service_center", "towing", "tyre_puncture", "ev_repair"],
+          "description": "Type of workshop or roadside assistance center"
+        },
+        "brandAuthorized": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Authorized OEM brand name if applicable (e.g., Maruti Suzuki, Tata, Multi-Brand)"
+        },
+        "highway": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Nearest National/State Highway or Expressway"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "City, town, or village near the workshop"
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50,
+          "description": "Indian state or union territory"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 220,
+          "description": "Street address or highway milestone landmark"
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude coordinate within India"
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude coordinate within India"
+        },
+        "is24x7": {
+          "type": "boolean",
+          "description": "Whether emergency roadside service is available 24x7"
+        },
+        "timing": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 50,
+          "description": "Operating hours string"
+        },
+        "supportedVehicles": {
+          "type": "array",
+          "description": "Vehicle categories serviced (up to 6)"
+        },
+        "services": {
+          "type": "array",
+          "description": "List of repair & assistance services offered (up to 10)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "description": "Publication status of the workshop listing"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workshop owner who registered the listing"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial registration"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "id",
+        "shopName",
+        "contactPerson",
+        "helplineNumber",
+        "centerType",
+        "highway",
+        "city",
+        "state",
+        "address",
+        "lat",
+        "lng",
+        "is24x7",
+        "timing",
+        "supportedVehicles",
+        "services",
+        "status",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/serviceCenters/{centerId}": {
+      "schema": {
+        "$ref": "#/entities/ServiceCenter"
+      },
+      "description": "Public directory of registered highway mechanics, towing services, and vehicle service centers."
+    }
+  }
+}

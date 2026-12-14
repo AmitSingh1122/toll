@@ -1,0 +1,157 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net - Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Entity Validation Blueprint: ServiceCenter
+    function isValidServiceCenter(data) {
+      return data.keys().hasAll([
+          'id',
+          'shopName',
+          'contactPerson',
+          'helplineNumber',
+          'centerType',
+          'highway',
+          'city',
+          'state',
+          'address',
+          'lat',
+          'lng',
+          'is24x7',
+          'timing',
+          'supportedVehicles',
+          'services',
+          'status',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'shopName',
+          'contactPerson',
+          'helplineNumber',
+          'whatsappNumber',
+          'centerType',
+          'brandAuthorized',
+          'highway',
+          'city',
+          'state',
+          'address',
+          'lat',
+          'lng',
+          'is24x7',
+          'timing',
+          'supportedVehicles',
+          'services',
+          'status',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 100
+        && data.contactPerson is string && data.contactPerson.size() >= 2 && data.contactPerson.size() <= 60
+        && data.helplineNumber is string && data.helplineNumber.size() >= 10 && data.helplineNumber.size() <= 16
+        && data.helplineNumber.matches('^[0-9+\\-\\s]{10,16}$')
+        && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 16))
+        && data.centerType in ['mechanic', 'service_center', 'towing', 'tyre_puncture', 'ev_repair']
+        && (!('brandAuthorized' in data) || (data.brandAuthorized is string && data.brandAuthorized.size() <= 60))
+        && data.highway is string && data.highway.size() >= 2 && data.highway.size() <= 80
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 50
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 220
+        && data.lat is number && data.lat >= 6.0 && data.lat <= 38.0
+        && data.lng is number && data.lng >= 68.0 && data.lng <= 98.0
+        && data.is24x7 is bool
+        && data.timing is string && data.timing.size() >= 3 && data.timing.size() <= 50
+        && data.supportedVehicles is list && data.supportedVehicles.size() >= 1 && data.supportedVehicles.size() <= 6 && data.supportedVehicles[0] is string
+        && data.services is list && data.services.size() >= 1 && data.services.size() <= 10 && data.services[0] is string
+        && data.status in ['active', 'archived']
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Registered Mechanics & Service Centers Public Directory
+    match /serviceCenters/{centerId} {
+      allow get: if isValidId(centerId) && (
+        existing().status == 'active' ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid)
+      );
+
+      allow list: if resource.data.status == 'active' || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(centerId)
+        && isValidServiceCenter(incoming())
+        && incoming().id == centerId
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(centerId)
+        && isValidServiceCenter(incoming())
+        && existing().ownerUid == request.auth.uid
+        && existing().status != 'archived'
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'shopName',
+            'contactPerson',
+            'helplineNumber',
+            'whatsappNumber',
+            'centerType',
+            'brandAuthorized',
+            'highway',
+            'city',
+            'state',
+            'address',
+            'lat',
+            'lng',
+            'is24x7',
+            'timing',
+            'supportedVehicles',
+            'services',
+            'updatedAt'
+          ]) ||
+          (incoming().status == 'archived' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(centerId)
+        && existing().ownerUid == request.auth.uid;
+    }
+  }
+}
